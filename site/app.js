@@ -220,7 +220,11 @@
           customer_name: {
             type: "string",
             default: "Guest",
-            description: "Name for the booking.",
+            description: "Name for the booking. Trimmed to 60 characters.",
+          },
+          email: {
+            type: "string",
+            description: "Optional email for the booking. Trimmed to 120 characters.",
           },
         },
         required: ["screening_id"],
@@ -300,8 +304,16 @@
     if (detail) statusPill.title = detail;
   };
 
+  // Chrome 158 exposes the API on document.modelContext behind
+  // --enable-blink-features=WebMCP. Older drafts used navigator.modelContext.
+  function modelContext() {
+    if (navigator.modelContext) return navigator.modelContext;
+    if (typeof document !== "undefined" && document.modelContext) return document.modelContext;
+    return null;
+  }
+
   function registerWebMCP() {
-    const context = navigator.modelContext;
+    const context = modelContext();
     if (!context) {
       setStatus("fallback");
       return "fallback";
