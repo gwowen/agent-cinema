@@ -52,6 +52,30 @@
       aliases: ["lotr", "fellowship", "lord of the rings", "peter jackson"],
       posterClass: "poster--lotr",
     },
+    {
+      id: "dune3",
+      title: "Dune Part 3",
+      year: 2026,
+      director: "Denis Villeneuve",
+      runtime: 166,
+      certificate: "12A",
+      tagline: "The desert keeps what it is owed.",
+      genre: "Sci-fi epic",
+      aliases: ["dune", "dune part 3", "dune 3", "villeneuve"],
+      posterClass: "poster--dune",
+    },
+    {
+      id: "doomsday",
+      title: "Avengers: Doomsday",
+      year: 2026,
+      director: "Anthony & Joe Russo",
+      runtime: 156,
+      certificate: "12A",
+      tagline: "Every ending starts another war.",
+      genre: "Superhero action",
+      aliases: ["avengers", "doomsday", "avengers doomsday"],
+      posterClass: "poster--doomsday",
+    },
   ];
 
   // dayOffset is relative to today so the demo never goes out of date.
@@ -69,6 +93,13 @@
     { filmId: "matrix", dayOffset: 2, time: "19:15", screen: "Dolby Cinema", format: "Dolby Cinema", price: 13.5, premium: "dolby" },
     { filmId: "lotr", dayOffset: 1, time: "19:30", screen: "IMAX", format: "IMAX", price: 15, premium: "imax" },
     { filmId: "lotr", dayOffset: 2, time: "17:00", screen: "Dolby Cinema", format: "Dolby Cinema", price: 13.5, premium: "dolby" },
+    // Dune Part 3 is premium only. Avengers: Doomsday is Dolby Cinema only.
+    { filmId: "dune3", dayOffset: 0, time: "19:40", screen: "IMAX", format: "IMAX", price: 15, premium: "imax" },
+    { filmId: "dune3", dayOffset: 1, time: "16:20", screen: "Dolby Cinema", format: "Dolby Cinema", price: 13.5, premium: "dolby" },
+    { filmId: "dune3", dayOffset: 2, time: "20:10", screen: "IMAX", format: "IMAX", price: 15, premium: "imax" },
+    { filmId: "doomsday", dayOffset: 0, time: "21:50", screen: "Dolby Cinema", format: "Dolby Cinema", price: 13.5, premium: "dolby" },
+    { filmId: "doomsday", dayOffset: 1, time: "18:15", screen: "Dolby Cinema", format: "Dolby Cinema", price: 13.5, premium: "dolby" },
+    { filmId: "doomsday", dayOffset: 2, time: "14:30", screen: "Dolby Cinema", format: "Dolby Cinema", price: 13.5, premium: "dolby" },
   ];
 
   // -- dates ------------------------------------------------------------

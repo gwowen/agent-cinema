@@ -6,9 +6,20 @@ screenings, book seats, and cancel bookings. The tools — `list_screenings`, `l
 `book_ticket`, and `cancel_booking` — are implemented in client-side JavaScript (no backend,
 no build step).
 
-Films: **Alien**, **The Matrix**, **Lord of the Rings: The Fellowship of the Ring**.
-The Matrix and Lord of the Rings also screen in **IMAX** and **Dolby Cinema** (premium pricing).
-Prices are shown in GBP.
+Films:
+
+- **Alien** — standard screens (2K and 35mm).
+- **The Matrix** — standard, **IMAX**, and **Dolby Cinema**.
+- **Lord of the Rings: The Fellowship of the Ring** — standard, **IMAX**, and **Dolby Cinema**.
+- **Dune Part 3** — **IMAX** and **Dolby Cinema** only.
+- **Avengers: Doomsday** — **Dolby Cinema** only.
+
+Premium showings cost more than the standard screens. Prices are shown in GBP.
+
+> Agent Cinema is a fictional cinema and a technical demonstration of WebMCP. No real
+> bookings or payments are made. Please use fictitious personal information.
+
+The same notice appears in the hero, the booking dialog, and the footer of the page.
 
 ## Run it
 
