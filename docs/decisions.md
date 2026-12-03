@@ -1,8 +1,9 @@
 # Decisions
 
 Status: D1–D11 accepted, including session id, several times, date
-language, and cancel confirmation (2026-12-03). Implementation increments
-are in [../plans/agent-cinema-increments.md](../plans/agent-cinema-increments.md).
+language, and cancel confirmation (2026-12-03). The CLI in
+`src/web_mcp_demo/` implements that record. The build sequence is
+[../plans/agent-cinema-increments.md](../plans/agent-cinema-increments.md).
 See [implementation-plan.md](implementation-plan.md).
 
 The brief can be built as several incompatible agents. The reading that adds
@@ -10,7 +11,7 @@ the fewest words books one Guest seat on the earliest show that still has
 seats, with no confirmation, against `http://localhost:8000/`. That reading is
 listed as the literal default so it is visible. It is not a recommendation.
 
-## Open decisions
+## Questions
 
 | Id | Question | Options | Literal default if unset |
 | --- | --- | --- | --- |
@@ -47,6 +48,11 @@ These follow from D2–D5 and D11. Record them with the decision they belong to.
   `lfm3:latest`; the code may select another Ollama model. The context window
   is 16k tokens. The Ollama host is `http://localhost:11434`. Sending the same transcript
   to a hosted model exports customer names and needs its own decision.
+- **WebMCP object.** D2 names `navigator.modelContext`. Chrome 158 exposes the
+  same API as `document.modelContext` when started with
+  `--enable-blink-features=WebMCP`. The page registers on whichever object
+  exists. The CLI launches the browser with that blink feature and calls
+  `getTools` / `executeTool`.
 - **Session.** Accepted 2026-12-03. The CLI agent uses Strands
   `FileSessionManager` (`strands.session`). Each process starts a new
   `session_id` and prints it. `--session <id>` resumes that id.

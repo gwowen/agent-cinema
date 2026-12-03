@@ -6,21 +6,23 @@ Guidance for coding agents working in this repository.
 
 Agent Cinema is a static demo site where a human or an agent can list screenings, book
 seats, and cancel bookings. It is plain HTML, CSS, and JavaScript in `site/` — no bundler,
-no framework, no backend, no test runner. The `web_mcp_demo` package is only a placeholder
-entry point; the demo itself does not import it.
+no framework, no backend. The site does not import Python. The `web_mcp_demo` package
+is the CLI `agent-cinema-demo`: a Strands loop on local Ollama that opens the served
+page and calls its WebMCP tools.
 
 ## Further reading
 
 Consult these before implementing code or getting to know the project:
 
-- `docs/requirements.md` — the booking-agent brief, what the repo already
-  provides, and the ambiguities, gaps, contradictions, assumptions, security
-  concerns, and failure cases.
-- `docs/decisions.md` — open product choices. Leave agent implementation
-  untouched while any row in the record table is blank.
-- `docs/architecture.md` — how the static site, the cinema tools, and the
-  Python package fit together, and where an agent would attach.
-- `docs/implementation-plan.md` — sequencing once those decisions are filled in.
+- `docs/requirements.md` — the booking-agent brief, the catalogue constraints,
+  and the failure cases that are still real.
+- `docs/decisions.md` — accepted product choices (D1–D11). The CLI implements
+  that record.
+- `docs/architecture.md` — how the static site and the Python package fit
+  together.
+- `docs/implementation-plan.md` — what is built, and the acceptance dialogues.
+- `plans/agent-cinema-increments.md` — the increment sequence that produced
+  the CLI. Those increments are done.
 
 ## Commands
 
@@ -30,15 +32,20 @@ python3 -m http.server 8000 --directory site
 
 # Python package (Strands Agents, Ollama, Playwright)
 uv sync
+uv run pytest tests/ -q
 uv run agent-cinema-demo
+uv run agent-cinema-demo --self-check
 
 # Cheap syntax check after editing JS
 node --check site/cinema.js && node --check site/app.js
 ```
 
-There is no automated test suite. Verify changes by loading the page and exercising it:
-`window.AgentCinema.runTool(...)` in the console, the **Agent tools** panel, or a Playwright
-script. `file://` works for the UI, but WebMCP registration requires a localhost/HTTPS origin.
+`tests/` covers the site check, the WebMCP bridge, the Strands tool wrappers,
+the dialogue policy, and the session files. A live Ollama check skips when
+`lfm3:latest` is not reachable. The page is still checked in a browser:
+`window.AgentCinema.runTool(...)` in the console, the **Agent tools** panel, or
+`uv run agent-cinema-demo --self-check` against `http://localhost:8000/`.
+`file://` works for the UI, but WebMCP registration requires a localhost/HTTPS origin.
 
 ## Layout
 
@@ -47,9 +54,12 @@ script. `file://` works for the UI, but WebMCP registration requires a localhost
 - `site/app.js` — rendering, the activity log, tool definitions for WebMCP, the demo tool
   runner, the booking dialog, and the page controls.
 - `site/index.html`, `site/styles.css` — markup and styling.
-- `README.md` — user-facing docs, including the tool table.
-- `docs/` — requirements, open decisions, architecture, and the implementation
-  plan for the Python booking agent. Read these before changing agent code.
+- `README.md` — user-facing docs, including the tool table and the CLI.
+- `src/web_mcp_demo/` — CLI: site check, headed browser, WebMCP bridge, Strands
+  tools, dialogue policy, Ollama agent, and `FileSessionManager`.
+- `tests/` — pytest for those modules. The site has no test runner of its own.
+- `docs/` — requirements, accepted decisions, architecture, and the acceptance
+  dialogues. Read these before changing agent behaviour.
 
 ## Conventions
 

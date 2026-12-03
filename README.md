@@ -17,7 +17,8 @@ python3 -m http.server 8000 --directory site
 ```
 
 Any static file server works. A secure context (localhost or HTTPS) is required for
-`navigator.modelContext`.
+WebMCP. Current Chrome exposes `document.modelContext` with
+`--enable-blink-features=WebMCP`. Older drafts use `navigator.modelContext`.
 
 ## Agent tools
 
@@ -34,8 +35,9 @@ and activity log. Bookings are held in `localStorage`. Cancel one with **Cancel*
 
 ## WebMCP registration
 
-On load the site calls `navigator.modelContext.registerTool(tool)` when available, falling
-back to the older `provideContext({ tools })` draft. The status pill shows which path was used.
+On load the site registers each tool with `registerTool` on `navigator.modelContext`
+or, when that is missing, on `document.modelContext`. It falls back to the older
+`provideContext({ tools })` draft. The status pill shows which path was used.
 
 - In a browser with WebMCP enabled (search `chrome://flags` for **WebMCP**), the tools become
   available to a browser agent.

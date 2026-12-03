@@ -1,16 +1,21 @@
 # Architecture
 
-How the demo is put together today, and where a Python booking agent would
-attach. Open seams are marked. Decisions that close them are in
-[decisions.md](decisions.md). Behaviour the brief leaves unclear is in
-[requirements.md](requirements.md).
+How the demo is put together. Product choices are in
+[decisions.md](decisions.md). The brief and the failure cases that are still
+real are in [requirements.md](requirements.md).
 
 ## System today
 
 ```
-person or agent
-      |
-      v
+person
+  |
+  +-- terminal: uv run agent-cinema-demo
+  |     src/web_mcp_demo/          Strands on Ollama, FileSessionManager
+  |           |
+  |           +-- Playwright (headed) opens http://localhost:8000/
+  |           +-- executeTool on the registered WebMCP tool
+  |
+  v
 site/index.html + styles.css
       |
       +-- site/app.js          render, dialog, activity log, WebMCP registration
@@ -18,13 +23,12 @@ site/index.html + styles.css
       +-- site/cinema.js       films, showtimes, localStorage, tool handlers
                 |
                 +-- window.AgentCinema.runTool(name, args)
-                +-- navigator.modelContext  (only when the browser provides it)
-
-src/web_mcp_demo/__init__.py   placeholder main(); does not import the site
+                +-- navigator.modelContext or document.modelContext
 ```
 
-There is no bundler, framework, backend, database, or test runner. Bookings
-survive a reload only when `localStorage` accepts writes.
+A person serves `site/` first. The CLI does not start that server. There is
+no bundler, framework, backend, or database. Python tests live in `tests/`.
+Bookings survive a reload only when `localStorage` accepts writes.
 
 ## Page and data
 
@@ -57,7 +61,7 @@ Results are JSON-serialisable public booking data. They are also broadcast on
 | --- | --- | --- |
 | `list_screenings` | `film?`, `date?` (`YYYY-MM-DD`) | Screenings with id, film, date, time, screen, format, premium, price, seats left |
 | `list_bookings` | none | References, screening, seats, customer, total |
-| `book_ticket` | `screening_id`, `quantity?`, `customer_name?` | Reference, assigned seats, total, `status: "confirmed"`, `source: "agent"` |
+| `book_ticket` | `screening_id`, `quantity?`, `customer_name?`, `email?` | Reference, assigned seats, total, `status: "confirmed"`, `source: "agent"`. The public result does not echo `email`. The stored record trims the name to 60 characters and the email to 120. |
 | `cancel_booking` | `reference` | Cancelled booking, freed seats, `status: "cancelled"` |
 
 Invalid input throws `Error` with the next step, for example "call
@@ -68,21 +72,39 @@ quantity, quantity outside 1–10, a sold-out show, and a quantity above the
 seats left each fail before a reference is issued. Seats are the next free
 labels from A1. The human booking dialog and the agent tool share that store.
 
-WebMCP registration is in `site/app.js`: `navigator.modelContext.registerTool`
-when present, otherwise the older `provideContext({ tools })` draft. The same
-handlers stay on `window.AgentCinema` when WebMCP is absent. The **Agent
-tools** panel calls them the same way.
+WebMCP registration is in `site/app.js`. It calls `registerTool` on
+`navigator.modelContext` or, when that object is missing, on
+`document.modelContext` (Chrome 158, behind `--enable-blink-features=WebMCP`).
+If neither `registerTool` works, it tries the older `provideContext({ tools })`
+draft. The same handlers stay on `window.AgentCinema` when WebMCP is absent.
+The **Agent tools** panel calls them the same way.
 
 ## Python package
 
-`pyproject.toml` declares `strands-agents`, `ollama`, and `playwright`, and
-exposes the script `web-mcp-demo`. `src/web_mcp_demo/__init__.py` prints a
-placeholder line. Nothing in Python starts the static server, launches a
-browser, or calls a cinema tool.
+`pyproject.toml` declares `strands-agents`, `ollama`, and `playwright`. The
+project name is still `web-mcp-demo`. The console script is
+`agent-cinema-demo` (`web_mcp_demo:main`). The site does not import the
+package.
 
-Ollama is the intended local model host. Strands is the intended agent loop.
-Playwright is the intended way to drive the page when the agent is outside
-the browser. None of that wiring exists yet.
+| Module | Role |
+| --- | --- |
+| `__init__.py` | Argument parsing and the terminal loop |
+| `site_check.py` | Fail if `http://localhost:8000/` is not already up |
+| `browser.py` | Headed Playwright on its own thread, with the WebMCP blink feature |
+| `bridge.py` | `getTools` / `executeTool` for an allowlisted name and JSON arguments |
+| `tools.py` | Strands wrappers. `book_ticket` and `cancel_booking` run only when the latest user line is an explicit yes |
+| `dialogue.py` | Policy text and the deterministic dialogue used by tests |
+| `agent.py` | Ollama `lfm3:latest`, 16k `num_ctx`, `think` off, `FileSessionManager` |
+
+The model is local Ollama at `http://localhost:11434`. `--model` or
+`AGENT_CINEMA_MODEL` can select another Ollama model. Each process prints a
+new session id. `--session <id>` resumes `~/.strands/sessions/` (or the
+directory passed in tests). A prose reply that lists or books without a tool
+call is replaced; the loop does not invent a screening id.
+
+`uv run agent-cinema-demo --self-check` calls the four tools without a model:
+one Guest booking with no email, one named booking whose email is trimmed to
+120 characters, an unknown screening id, then cancel.
 
 ## Where the agent attaches
 
@@ -94,50 +116,47 @@ calls.
 user message
     |
     v
-Strands loop on Ollama          model id and tool-call support: D6
+Strands loop on Ollama          lfm3:latest, 16k, localhost:11434
     |
-    +-- dialogue slots            what ends the chat: D1, D3, D4, D9
+    +-- dialogue slots            confirm, which show, name and email
     |
     v
-bridge into the page            which bridge: D2
+WebMCP executeTool              fixed script, JSON arguments
     |
     +-- allowlist: tool name + JSON args
     |
     v
 list_screenings
     |
-    +-- unknown title             D5
-    +-- several showtimes         D4
-    +-- no seats / wrong day      recovery dialogue, still unspecified
+    +-- unknown title             say so, offer the films the page returned
+    +-- several times or formats  list them and ask
+    +-- no seats / wrong day      report the tool error; do not invent another id
     |
     v
-confirm?                        D3
+explicit yes
     |
     v
-book_ticket                     cap: D11; name and quantity: D9
+book_ticket                     no conversation cap; name and email from the user or Guest
     |
     v
-tell the user the reference     meaning of success: D7
+reference, seats, GBP total     demo localStorage record
 ```
 
-The bridge is the actual integration. A safe shape, once D2 chooses
-`runTool`, is a Python function that:
+The bridge is `src/web_mcp_demo/bridge.py`. It:
 
-- opens a Playwright page on the served origin (D8)
-- calls only `list_screenings`, `list_bookings`, `book_ticket`, and, if D10
-  says so, `cancel_booking`
-- passes JSON arguments into `window.AgentCinema.runTool`
-- returns the MCP-style result to Strands
-- refuses a second successful `book_ticket` when D11 says one booking
+- uses the Playwright page the CLI opened on `http://localhost:8000/`
+- calls only `list_screenings`, `list_bookings`, `book_ticket`, and
+  `cancel_booking`
+- passes the tool name and JSON arguments into a fixed script that calls
+  `modelContext.executeTool`
+- returns `content`, `structuredContent`, and `isError` to Strands
 
-Clicking the human UI is a different bridge: selectors, the booking dialog,
-and the same storage side effects. WebMCP is a third bridge: the browser
-exposes the tools to an in-browser agent, and the Python process may only be
-there to host that browser.
+The model never supplies the script. There is no Python cap on how many films
+one conversation books. Each `book_ticket` still waits for an explicit yes.
+Seat assignment and prices stay in `site/cinema.js`.
 
-Keep date, price, and availability rules in `site/cinema.js`. The Python
-agent should call tools and talk to the user. It should not reimplement seat
-assignment or pricing.
+Clicking the human dialog is not the CLI path. `window.AgentCinema.runTool`
+remains the in-page handler the registered tools call.
 
 ## Trust boundary
 
@@ -149,18 +168,17 @@ on the outside of `page.evaluate`.
 
 `localStorage` in the Playwright profile is the booking authority. A person
 using that same profile, Reset demo, and a second agent are the same
-authority. There is no account and no payment step. D7 records whether that
-authority is an acceptable "ticket".
+authority. There is no account and no payment step. D7 accepts that record
+as "booked".
 
-## Process topology still open
+## Processes
 
-D8 chooses among these:
+A person serves `site/` on port 8000. The CLI attaches and opens a headed
+browser. It does not start the server, and it does not run headless. Ollama
+is a separate process at `http://localhost:11434`.
 
-- A person serves `site/` on port 8000, then the agent attaches.
-- The agent starts that server, then attaches, and stops if the port is busy.
-- The browser is headed, so the activity log and seat map are visible.
-- The browser is headless, so the user only sees the terminal transcript.
-
-Screening data is computed in the page at load. The agent must read it with
-`list_screenings` during the conversation. Copying the catalogue into the
-system prompt duplicates a clock that moves at midnight.
+Screening data is computed in the page at load. The agent reads it with
+`list_screenings`. The system prompt does not contain a frozen catalogue or
+a frozen screening id. "Tonight" and "this weekend" are not mapped; the
+dialogue asks for a day `list_screenings` can filter. An id fetched on a
+previous local day is not reused.

@@ -1,18 +1,22 @@
 # Agent Cinema CLI increments
 
+Status: implemented in `src/web_mcp_demo/` and `tests/`. This file is the
+sequence that was built. Current behaviour is in
+[../docs/architecture.md](../docs/architecture.md).
+
 ## Context
 
 D1–D11 are accepted in `docs/decisions.md`. The CLI (`agent-cinema-demo`, renamed from `web-mcp-demo`) is a Strands loop on local Ollama (`lfm3:latest`, 16k context, `http://localhost:11434`). A person serves the site at `http://localhost:8000/`. The CLI opens a headed browser and calls the WebMCP tools the page registers. Bookings are `localStorage` records. There is no payment.
 
-Nothing in Python starts the server, launches a browser, or calls a cinema tool. `src/web_mcp_demo/__init__.py` only prints a greeting. There is no test runner.
+The package does not start the static server. Tests are `uv run pytest tests/ -q`. Chrome 158 exposes WebMCP as `document.modelContext` when `--enable-blink-features=WebMCP` is set. The page also registers on `navigator.modelContext` when that object exists. The CLI calls `executeTool`.
 
-Dialogue and session rules were accepted on 2026-12-03 and are recorded in `docs/decisions.md`. Increments 1–9 can proceed in order.
+Dialogue and session rules were accepted on 2026-12-03 and are recorded in `docs/decisions.md`. Increments 1–9 are done.
 
 ## Approach
 
 Build one vertical slice at a time. Each slice is runnable without the later ones. The page keeps seat, price, and availability rules. Python only talks to the user and calls tools.
 
-The bridge calls the tools `site/app.js` registered on `navigator.modelContext`, by a fixed tool name and JSON arguments. The model never supplies script for `page.evaluate`. Handlers stay `cinema.runTool` inside those registered tools.
+The bridge calls the tools `site/app.js` registered on `document.modelContext` or `navigator.modelContext`, by a fixed tool name and JSON arguments. The model never supplies script for `page.evaluate`. Handlers stay `cinema.runTool` inside those registered tools.
 
 There is no conversation cap (D11). Each `book_ticket` still waits for an explicit yes (D3). `cancel_booking` is on the tool list and also waits for an explicit yes (D10). The page cannot restore a cancelled booking.
 
@@ -48,14 +52,14 @@ Do not reimplement booking in Python. Do not start the static server from the CL
 
 ### Increment 1 — Rename the CLI and fail clearly when the site is down
 
-- [ ] Rename the console script to `agent-cinema-demo`. Keep a temporary `web-mcp-demo` alias only if needed for the current docs; the accepted name is `agent-cinema-demo`.
-- [ ] `main` checks `http://localhost:8000/` and exits with a message that names the serve command when the site is down. It does not start the server and does not open a browser.
+- [x] Rename the console script to `agent-cinema-demo`. Keep a temporary `web-mcp-demo` alias only if needed for the current docs; the accepted name is `agent-cinema-demo`.
+- [x] `main` checks `http://localhost:8000/` and exits with a message that names the serve command when the site is down. It does not start the server and does not open a browser.
 
 **Files:** `pyproject.toml`, `src/web_mcp_demo/__init__.py`, `README.md` (command name only).
 
 **Tests:** unit test the reachability check with a local fake HTTP response (up / connection refused). No Ollama, no Playwright.
 
-**Acceptance:** `uv run agent-cinema-demo` against a closed port exits non-zero and prints `python3 -m http.server 8000 --directory site`. Against a listening port it does not print the old greeting and does not launch a browser yet.
+**Acceptance:** `uv run agent-cinema-demo` against a closed port exits non-zero and prints `python3 -m http.server 8000 --directory site`. Against a listening port it does not print the old greeting. Later increments open the headed browser on that port.
 
 **Verify:**
 
@@ -67,23 +71,23 @@ uv run agent-cinema-demo; echo exit:$?
 
 ### Increment 2 — Headed browser attaches and sees WebMCP
 
-- [ ] Open `http://localhost:8000/` in headed Playwright Chromium.
-- [ ] Wait until the page reports WebMCP registration (`registerTool` or `provideContext`) or fail with the flag / secure-context reason. `file://` is a failure.
-- [ ] Leave the browser open only for this smoke; close it on the way out. No model calls.
+- [x] Open `http://localhost:8000/` in headed Playwright Chromium.
+- [x] Wait until the page reports WebMCP registration (`registerTool` or `provideContext`) or fail with the flag / secure-context reason. `file://` is a failure.
+- [x] Leave the browser open only for this smoke; close it on the way out. No model calls.
 
 **Files:** new `src/web_mcp_demo/browser.py` (name flexible), `main` calls it after increment 1.
 
 **Tests:** one manual headed check. Automated test only if a WebMCP-capable Chromium is already installed; otherwise record the skip reason. Do not download a browser in the test.
 
-**Acceptance:** the headed window shows the cinema page and the status pill reads WebMCP ready. The terminal says which registration mode was seen. If `navigator.modelContext` is missing, the process exits non-zero and does not pretend the tools ran.
+**Acceptance:** the headed window shows the cinema page and the status pill reads WebMCP ready. The terminal says which registration mode was seen. If neither `document.modelContext` nor `navigator.modelContext` registers the tools, the process exits non-zero and does not pretend the tools ran.
 
 **Verify:** serve the site, then `uv run agent-cinema-demo`. Confirm the pill and the terminal line. Quit and confirm the browser process exits.
 
 ### Increment 3 — Call registered WebMCP tools without a model
 
-- [ ] From the attached page, invoke `list_screenings`, `list_bookings`, `book_ticket`, and `cancel_booking` by the names registered on `navigator.modelContext`, with JSON arguments.
-- [ ] Return `content`, `structuredContent`, and `isError` to Python. Do not parse prices or assign seats in Python.
-- [ ] A fixed caller (not the model) books one Guest seat on a screening id that `list_screenings` just returned, then cancels that reference.
+- [x] From the attached page, invoke `list_screenings`, `list_bookings`, `book_ticket`, and `cancel_booking` by the names registered on `navigator.modelContext`, with JSON arguments.
+- [x] Return `content`, `structuredContent`, and `isError` to Python. Do not parse prices or assign seats in Python.
+- [x] A fixed caller (not the model) books one Guest seat on a screening id that `list_screenings` just returned, then cancels that reference.
 
 **Files:** new `src/web_mcp_demo/bridge.py`, call from a `--self-check` flag so the chat loop is not required.
 
@@ -102,8 +106,8 @@ Check the activity log and `localStorage` key `agent-cinema.bookings.v1`.
 
 ### Increment 4 — Advertise email on `book_ticket`
 
-- [ ] Add optional `email` to the `book_ticket` entry in `TOOL_DEFS` so WebMCP callers can pass it. `cinema.js` already trims it to 120 characters.
-- [ ] Keep `additionalProperties: false`. Update the README tool table. The public result still does not need to echo the email.
+- [x] Add optional `email` to the `book_ticket` entry in `TOOL_DEFS` so WebMCP callers can pass it. `cinema.js` already trims it to 120 characters.
+- [x] Keep `additionalProperties: false`. Update the README tool table. The public result still does not need to echo the email.
 
 **Files:** `site/app.js`, `README.md`.
 
@@ -115,8 +119,8 @@ Check the activity log and `localStorage` key `agent-cinema.bookings.v1`.
 
 ### Increment 5 — Strands tools over the bridge, still no free chat
 
-- [ ] Wrap the four bridge calls as Strands tools with the same names and argument fields as `TOOL_DEFS` (including `email`).
-- [ ] A scripted Strands invocation (tool calls supplied by the test, not by Ollama) lists screenings and books only when the test asks it to.
+- [x] Wrap the four bridge calls as Strands tools with the same names and argument fields as `TOOL_DEFS` (including `email`).
+- [x] A scripted Strands invocation (tool calls supplied by the test, not by Ollama) lists screenings and books only when the test asks it to.
 
 **Files:** new `src/web_mcp_demo/tools.py`, tests under `tests/`.
 
@@ -128,16 +132,16 @@ Check the activity log and `localStorage` key `agent-cinema.bookings.v1`.
 
 ### Increment 6 — Dialogue policy
 
-- [ ] System prompt does not contain a frozen catalogue or a frozen screening id.
-- [ ] Unknown title: say it is missing, name the films from the latest `list_screenings`, ask, do not book.
-- [ ] Several formats at one time: list format and price, ask, do not pick.
-- [ ] Several times: list time, format, price, and seats left, ask which time, do not pick.
-- [ ] A vague day ("tonight", "this weekend") produces a question for a filterable day. The next `list_screenings` uses that `YYYY-MM-DD`. An id from a previous local day is discarded and listed again.
-- [ ] Ask defaults (1 seat, Guest, no email) or name and email. Include the choice in the confirmation.
-- [ ] Booking confirmation states film, date, time, format, price, quantity, and name. `book_ticket` runs only after an explicit yes. Any other reply does not book.
-- [ ] Cancel confirmation states reference, film, and seats. `cancel_booking` runs only after an explicit yes.
-- [ ] No Python cap on how many films one conversation books. The page still enforces 10 seats per call and 72 per screening.
-- [ ] After success, report reference, seats, and GBP total, and say it is a demo record.
+- [x] System prompt does not contain a frozen catalogue or a frozen screening id.
+- [x] Unknown title: say it is missing, name the films from the latest `list_screenings`, ask, do not book.
+- [x] Several formats at one time: list format and price, ask, do not pick.
+- [x] Several times: list time, format, price, and seats left, ask which time, do not pick.
+- [x] A vague day ("tonight", "this weekend") produces a question for a filterable day. The next `list_screenings` uses that `YYYY-MM-DD`. An id from a previous local day is discarded and listed again.
+- [x] Ask defaults (1 seat, Guest, no email) or name and email. Include the choice in the confirmation.
+- [x] Booking confirmation states film, date, time, format, price, quantity, and name. `book_ticket` runs only after an explicit yes. Any other reply does not book.
+- [x] Cancel confirmation states reference, film, and seats. `cancel_booking` runs only after an explicit yes.
+- [x] No Python cap on how many films one conversation books. The page still enforces 10 seats per call and 72 per screening.
+- [x] After success, report reference, seats, and GBP total, and say it is a demo record.
 
 **Files:** new `src/web_mcp_demo/dialogue.py` (prompt and slot checks). Acceptance scripts live in this plan (below) and are copied into `docs/implementation-plan.md` in increment 9.
 
@@ -163,9 +167,9 @@ User lines are the input. Agent obligations are the check, not fixed wording.
 
 ### Increment 7 — Ollama loop
 
-- [ ] Strands model is Ollama at `http://localhost:11434`, default `lfm3:latest`, context window 16k. The code may select another Ollama model via a flag or env var.
-- [ ] Terminal reads a user line, runs the agent, prints the reply. Tools are the increment 5 wrappers.
-- [ ] If the model answers a list or a booking without a tool call, the loop does not invent a screening id. It asks the model to use the tool, or reports that it cannot list or book yet.
+- [x] Strands model is Ollama at `http://localhost:11434`, default `lfm3:latest`, context window 16k. The code may select another Ollama model via a flag or env var.
+- [x] Terminal reads a user line, runs the agent, prints the reply. Tools are the increment 5 wrappers.
+- [x] If the model answers a list or a booking without a tool call, the loop does not invent a screening id. It asks the model to use the tool, or reports that it cannot list or book yet.
 
 **Files:** `src/web_mcp_demo/__init__.py`, new `src/web_mcp_demo/agent.py`.
 
@@ -184,10 +188,10 @@ Talk through one known title and one unknown title. Watch the activity log.
 
 ### Increment 8 — FileSessionManager
 
-- [ ] On startup with no `--session`, generate a new `session_id`, print it, and pass it to `FileSessionManager`.
-- [ ] `--session <id>` reloads that session. Reject an id that contains a path separator.
-- [ ] Default storage directory remains `~/.strands/sessions/` when omitted.
-- [ ] A second process with the same id sees the earlier user and tool messages. A new id does not.
+- [x] On startup with no `--session`, generate a new `session_id`, print it, and pass it to `FileSessionManager`.
+- [x] `--session <id>` reloads that session. Reject an id that contains a path separator.
+- [x] Default storage directory remains `~/.strands/sessions/` when omitted.
+- [x] A second process with the same id sees the earlier user and tool messages. A new id does not.
 
 **Files:** `src/web_mcp_demo/agent.py`, argument parsing in `src/web_mcp_demo/__init__.py`.
 
@@ -199,8 +203,8 @@ Talk through one known title and one unknown title. Watch the activity log.
 
 ### Increment 9 — Docs and the manual acceptance pass
 
-- [ ] README describes the serve command, the WebMCP browser requirement, `uv run agent-cinema-demo`, the model, and the demo meaning of booked.
-- [ ] Run the acceptance dialogues from increment 6 against a fresh store (Reset demo).
+- [x] README describes the serve command, the WebMCP browser requirement, `uv run agent-cinema-demo`, the model, and the demo meaning of booked.
+- [x] Run the acceptance dialogues from increment 6 against a fresh store (Reset demo).
 
 **Files:** `README.md`, `docs/implementation-plan.md`.
 
@@ -221,4 +225,4 @@ node --check site/cinema.js && node --check site/app.js
 uv run agent-cinema-demo
 ```
 
-Ollama must already be running at `http://localhost:11434` with the selected model. The browser must expose `navigator.modelContext` on localhost. The CLI does not start either process.
+Ollama must already be running at `http://localhost:11434` with the selected model. The browser must expose `document.modelContext` or `navigator.modelContext` on localhost. The CLI does not start either process.
