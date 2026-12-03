@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Agent Cinema — book a seat, human or agent</title>
+    <meta
+      name="description"
+      content="A static cinema booking demo that exposes WebMCP tools so an agent can list screenings, book tickets, and cancel bookings."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23f3c77b'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="#top">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__text">
+            <span class="brand__name">Agent Cinema</span>
+            <span class="brand__tag">Now serving humans &amp; agents</span>
+          </span>
+        </a>
+        <nav class="site-header__nav" aria-label="Sections">
+          <a href="#screenings">Screenings</a>
+          <a href="#agents">Agent tools</a>
+          <a href="#bookings">Bookings</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero wrap">
+        <p class="hero__eyebrow">Static site · WebMCP demo</p>
+        <h1 class="hero__title">Book a seat.<br /><em>Or let your agent do it.</em></h1>
+        <p class="hero__lede">
+          Agent Cinema shows three classics and exposes WebMCP tools —
+          <code>list_screenings</code>, <code>list_bookings</code>, <code>book_ticket</code>, and
+          <code>cancel_booking</code> — so an agent can browse showtimes, reserve seats, and
+          release them at this simulated box office.
+        </p>
+        <p class="hero__status">
+          <span class="pill" id="webmcp-status">Checking for WebMCP…</span>
+          <span class="hero__status-note" id="webmcp-note">Human booking works in every browser.</span>
+        </p>
+      </section>
+
+      <section class="section wrap" id="screenings" aria-labelledby="screenings-title">
+        <div class="section__head">
+          <h2 class="section__title" id="screenings-title">Now showing</h2>
+          <p class="section__note" id="screenings-note"></p>
+        </div>
+        <div class="films" id="films"></div>
+      </section>
+
+      <section class="section wrap" id="agents" aria-labelledby="agents-title">
+        <div class="section__head">
+          <h2 class="section__title" id="agents-title">Agent tools</h2>
+          <p class="section__note">Registered through <code>navigator.modelContext</code> when available.</p>
+        </div>
+        <div class="agent-grid">
+          <div class="panel">
+            <div class="panel__head">
+              <h3 class="panel__title">WebMCP tools</h3>
+              <button class="btn btn--ghost btn--sm" id="register-tools" type="button">Re-register</button>
+            </div>
+            <p class="panel__hint">
+              Run a tool the way an agent would. The response below is the raw MCP-style payload.
+            </p>
+            <div class="tool-list" id="tool-list"></div>
+            <pre class="tool-output is-empty" id="tool-output" aria-live="polite">Run a tool to see its response.</pre>
+          </div>
+          <div class="panel">
+            <div class="panel__head">
+              <h3 class="panel__title">Activity</h3>
+              <button class="btn btn--ghost btn--sm" id="reset-demo" type="button">Reset demo</button>
+            </div>
+            <p class="panel__hint">Human and agent actions, newest first.</p>
+            <ol class="log" id="log"></ol>
+            <p class="log__empty" id="log-empty">No activity yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap" id="bookings" aria-labelledby="bookings-title">
+        <div class="section__head">
+          <h2 class="section__title" id="bookings-title">Bookings</h2>
+          <p class="section__note">Stored in this browser only (localStorage).</p>
+        </div>
+        <ul class="bookings" id="bookings-list"></ul>
+        <p class="empty" id="bookings-empty">
+          No bookings yet. Book a seat above, or ask an agent to run <code>book_ticket</code>.
+          Cancel a booking here, or ask an agent to run <code>cancel_booking</code>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer wrap">
+      <p>Agent Cinema is a static demo: no backend, no payments — just HTML, CSS and JavaScript.</p>
+    </footer>
+
+    <dialog class="dialog" id="booking-dialog" aria-labelledby="dialog-title">
+      <form class="dialog__form" id="booking-form">
+        <div class="dialog__head">
+          <div>
+            <h2 class="dialog__title" id="dialog-title"></h2>
+            <p class="dialog__meta" id="dialog-meta"></p>
+          </div>
+          <button class="dialog__close" type="button" id="dialog-close" aria-label="Close">×</button>
+        </div>
+        <p class="dialog__seats" id="dialog-seats"></p>
+        <div class="field">
+          <label for="quantity">Seats</label>
+          <input id="quantity" name="quantity" type="number" min="1" value="1" required />
+        </div>
+        <div class="field">
+          <label for="customer">Your name</label>
+          <input id="customer" name="customer" type="text" maxlength="60" placeholder="Ada Lovelace" required />
+        </div>
+        <div class="field">
+          <label for="email">Email <span class="muted">(optional)</span></label>
+          <input id="email" name="email" type="email" placeholder="ada@example.com" />
+        </div>
+        <p class="total" id="dialog-total"></p>
+        <p class="form-error" id="dialog-error" role="alert" hidden></p>
+        <div class="dialog__actions">
+          <button class="btn btn--ghost" type="button" id="dialog-cancel">Cancel</button>
+          <button class="btn btn--primary" type="submit">Confirm booking</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="cinema.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
