@@ -42,8 +42,10 @@ today, tomorrow, or the day after, and the calendar date moves at midnight.
 Screening ids are positions in that list.
 
 Films, aliases, formats, and prices live in `FILMS` and `SHOWTIMES` in
-`site/cinema.js`. Standard shows exist for all three films. IMAX and Dolby
-Cinema exist for The Matrix and Fellowship only.
+`site/cinema.js`. Standard shows exist for Alien, The Matrix, Fellowship,
+and Back to the Future. IMAX and Dolby Cinema exist for The Matrix, Fellowship,
+and Back to the Future (IMAX only there). Dune Part 3 screens in IMAX and Dolby
+Cinema only. Avengers: Doomsday screens in Dolby Cinema only.
 
 The booking store key is `agent-cinema.bookings.v1`. Loading drops malformed
 entries. `persist` ignores storage exceptions so a private-mode session still

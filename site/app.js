@@ -175,7 +175,8 @@
         properties: {
           film: {
             type: "string",
-            description: 'Optional film filter, e.g. "Alien", "Matrix" or "Lord of the Rings".',
+            description:
+              'Optional film filter, e.g. "Alien", "Matrix", "Dune", "Doomsday" or "Back to the Future".',
           },
           date: {
             type: "string",

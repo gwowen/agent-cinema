@@ -38,10 +38,14 @@
         <p class="hero__eyebrow">Static site · WebMCP demo</p>
         <h1 class="hero__title">Book a seat.<br /><em>Or let your agent do it.</em></h1>
         <p class="hero__lede">
-          Agent Cinema shows three classics and exposes WebMCP tools —
+          Agent Cinema lists what is on and exposes WebMCP tools —
           <code>list_screenings</code>, <code>list_bookings</code>, <code>book_ticket</code>, and
           <code>cancel_booking</code> — so an agent can browse showtimes, reserve seats, and
           release them at this simulated box office.
+        </p>
+        <p class="notice" role="note">
+          Agent Cinema is a fictional cinema and a technical demonstration of WebMCP. No real
+          bookings or payments are made. Please use fictitious personal information.
         </p>
         <p class="hero__status">
           <span class="pill" id="webmcp-status">Checking for WebMCP…</span>
@@ -100,7 +104,10 @@
     </main>
 
     <footer class="site-footer wrap">
-      <p>Agent Cinema is a static demo: no backend, no payments — just HTML, CSS and JavaScript.</p>
+      <p>
+        Agent Cinema is a fictional cinema and a technical demonstration of WebMCP. No real
+        bookings or payments are made. Please use fictitious personal information.
+      </p>
     </footer>
 
     <dialog class="dialog" id="booking-dialog" aria-labelledby="dialog-title">
@@ -113,6 +120,10 @@
           <button class="dialog__close" type="button" id="dialog-close" aria-label="Close">×</button>
         </div>
         <p class="dialog__seats" id="dialog-seats"></p>
+        <p class="notice notice--dialog" role="note">
+          Agent Cinema is a fictional cinema and a technical demonstration of WebMCP. No real
+          bookings or payments are made. Please use fictitious personal information.
+        </p>
         <div class="field">
           <label for="quantity">Seats</label>
           <input id="quantity" name="quantity" type="number" min="1" value="1" required />
