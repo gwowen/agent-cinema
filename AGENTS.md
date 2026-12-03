@@ -9,6 +9,19 @@ seats, and cancel bookings. It is plain HTML, CSS, and JavaScript in `site/` —
 no framework, no backend, no test runner. The `web_mcp_demo` package is only a placeholder
 entry point; the demo itself does not import it.
 
+## Further reading
+
+Consult these before implementing code or getting to know the project:
+
+- `docs/requirements.md` — the booking-agent brief, what the repo already
+  provides, and the ambiguities, gaps, contradictions, assumptions, security
+  concerns, and failure cases.
+- `docs/decisions.md` — open product choices. Leave agent implementation
+  untouched while any row in the record table is blank.
+- `docs/architecture.md` — how the static site, the cinema tools, and the
+  Python package fit together, and where an agent would attach.
+- `docs/implementation-plan.md` — sequencing once those decisions are filled in.
+
 ## Commands
 
 ```bash
@@ -35,6 +48,8 @@ script. `file://` works for the UI, but WebMCP registration requires a localhost
   runner, the booking dialog, and the page controls.
 - `site/index.html`, `site/styles.css` — markup and styling.
 - `README.md` — user-facing docs, including the tool table.
+- `docs/` — requirements, open decisions, architecture, and the implementation
+  plan for the Python booking agent. Read these before changing agent code.
 
 ## Conventions
 
