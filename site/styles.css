@@ -446,6 +446,35 @@ code {
   max-width: 16ch;
 }
 
+.poster--bttf::before {
+  background:
+    linear-gradient(180deg, transparent 42%, rgba(6, 2, 12, 0.82) 100%),
+    repeating-linear-gradient(180deg, rgba(255, 138, 216, 0.12) 0 1px, transparent 1px 22px),
+    radial-gradient(110% 120% at 50% 112%, #ff7bd5 0%, #7a2bbf 34%, #2a1055 62%, #0d0620 100%);
+}
+
+.poster--bttf::after {
+  inset: 20% auto auto 50%;
+  width: 34%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(180deg, rgba(13, 6, 32, 0.5) 0 3px, transparent 3px 12px),
+    linear-gradient(180deg, #ffe9a8 0%, #ff9f68 42%, #e8467c 100%);
+  box-shadow: 0 0 46px rgba(249, 217, 118, 0.4);
+  mask-image: linear-gradient(
+    180deg,
+    #000 0 54%,
+    transparent 54% 59%,
+    #000 59% 66%,
+    transparent 66% 73%,
+    #000 73% 83%,
+    transparent 83% 90%,
+    #000 90%
+  );
+}
+
 .film-card__body {
   display: flex;
   flex-direction: column;

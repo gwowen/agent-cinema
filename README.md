@@ -13,6 +13,7 @@ Films:
 - **Lord of the Rings: The Fellowship of the Ring** — standard, **IMAX**, and **Dolby Cinema**.
 - **Dune Part 3** — **IMAX** and **Dolby Cinema** only.
 - **Avengers: Doomsday** — **Dolby Cinema** only.
+- **Back to the Future** — standard, **IMAX**.
 
 Premium showings cost more than the standard screens. Prices are shown in GBP.
 
