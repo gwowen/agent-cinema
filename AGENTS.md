@@ -7,8 +7,10 @@ Guidance for coding agents working in this repository.
 Agent Cinema is a static demo site where a human or an agent can list screenings, book
 seats, and cancel bookings. It is plain HTML, CSS, and JavaScript in `site/` — no bundler,
 no framework, no backend. The site does not import Python. The `web_mcp_demo` package
-is the CLI `agent-cinema-demo`: a Strands loop on local Ollama that opens the served
-page and calls its WebMCP tools.
+(project name `web-mcp-demo` in `pyproject.toml`) is the CLI `agent-cinema-demo`: a
+Strands loop on local Ollama that opens the served page and calls its WebMCP tools.
+The page owns seats, prices, and availability. Python never starts the static server
+and never supplies JavaScript for a tool call.
 
 ## Further reading
 
@@ -32,9 +34,12 @@ python3 -m http.server 8000 --directory site
 
 # Python package (Strands Agents, Ollama, Playwright)
 uv sync
+uv run playwright install chromium
 uv run pytest tests/ -q
 uv run agent-cinema-demo
 uv run agent-cinema-demo --self-check
+uv run agent-cinema-demo --session <id>
+uv run agent-cinema-demo --model lfm3:latest --ollama-host http://localhost:11434
 
 # Cheap syntax check after editing JS
 node --check site/cinema.js && node --check site/app.js
@@ -47,6 +52,14 @@ the dialogue policy, and the session files. A live Ollama check skips when
 `uv run agent-cinema-demo --self-check` against `http://localhost:8000/`.
 `file://` works for the UI, but WebMCP registration requires a localhost/HTTPS origin.
 
+CLI flags: `--session` resumes a `FileSessionManager` id under
+`~/.strands/sessions/`; `--model` or `AGENT_CINEMA_MODEL` selects the Ollama model
+(default `lfm3:latest`); `--ollama-host` defaults to `http://localhost:11434`;
+`--self-check` calls the four tools once and exits without a model. `quit` / `exit`
+end the loop. Exit `0` on a normal quit or a passing self-check, `1` when port 8000
+is closed, WebMCP does not register, or the self-check fails, and `2` for a session
+id that is empty, padded, or contains a path separator.
+
 ## Layout
 
 - `site/cinema.js` — constant data, screenings generated relative to today, the bookings
@@ -55,11 +68,21 @@ the dialogue policy, and the session files. A live Ollama check skips when
   runner, the booking dialog, and the page controls.
 - `site/index.html`, `site/styles.css` — markup and styling.
 - `README.md` — user-facing docs, including the tool table and the CLI.
-- `src/web_mcp_demo/` — CLI: site check, headed browser, WebMCP bridge, Strands
-  tools, dialogue policy, Ollama agent, and `FileSessionManager`.
+- `src/web_mcp_demo/` — CLI. `__init__.py` parses args and runs the terminal loop.
+  `site_check.py` refuses to start unless `http://localhost:8000/` is already up.
+  `browser.py` keeps headed Playwright on its own thread, tries Chromium then
+  Chrome with `--enable-blink-features=WebMCP`, and raises `WebMCPUnavailable`
+  when nothing registers. `bridge.py` calls `getTools` / `executeTool` by an
+  allowlisted name and JSON arguments through a fixed script, and implements
+  `--self-check`. `tools.py` wraps those calls for Strands; `book_ticket` and
+  `cancel_booking` run only when the latest user line is an explicit yes.
+  `dialogue.py` holds the system prompt and the deterministic reply policy.
+  `agent.py` builds Ollama `lfm3:latest` with a 16k `num_ctx`, thinking off, and
+  `FileSessionManager`. A prose answer that skipped the tools is re-prompted, then
+  replaced.
 - `tests/` — pytest for those modules. The site has no test runner of its own.
-- `docs/` — requirements, accepted decisions, architecture, and the acceptance
-  dialogues. Read these before changing agent behaviour.
+- `docs/` — requirements, accepted decisions (D1–D11), architecture, and the
+  acceptance dialogues. Read these before changing agent behaviour.
 
 ## Conventions
 
@@ -75,6 +98,13 @@ the dialogue policy, and the session files. A live Ollama check skips when
   (private mode) must stay non-fatal, and loading must tolerate malformed entries. Bump the
   key version if the stored shape changes incompatibly.
 - Money is GBP via the `CURRENCY` constant; don't hardcode currency symbols.
+- The model must not receive a frozen catalogue or a screening id in the system
+  prompt. Do not map "tonight" or "this weekend" to a date. Do not reuse a
+  screening id fetched on a previous local day.
+- `book_ticket` trims `customer_name` to 60 characters and `email` to 120. The
+  public result does not include `email`. Defaults stay quantity 1, name Guest,
+  and no email. There is no Python cap on bookings per conversation (D11); each
+  book or cancel still needs its own explicit yes.
 
 ## Adding or changing an agent tool
 
