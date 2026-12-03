@@ -1,9 +1,10 @@
 # Agent Cinema
 
-A static demo site where a **human or an agent** can book and cancel cinema tickets. It exposes
-[WebMCP](https://github.com/webmachinelearning/webmcp) tools — `list_screenings`,
-`list_bookings`, `book_ticket`, and `cancel_booking` — backed entirely by client-side
-JavaScript (no backend, no build step).
+A [WebMCP](https://github.com/webmachinelearning/webmcp) demo: a cinema booking page and a
+CLI agent that books through the tools the page registers. A **human or an agent** can list
+screenings, book seats, and cancel bookings. The tools — `list_screenings`, `list_bookings`,
+`book_ticket`, and `cancel_booking` — are implemented in client-side JavaScript (no backend,
+no build step).
 
 Films: **Alien**, **The Matrix**, **Lord of the Rings: The Fellowship of the Ring**.
 The Matrix and Lord of the Rings also screen in **IMAX** and **Dolby Cinema** (premium pricing).

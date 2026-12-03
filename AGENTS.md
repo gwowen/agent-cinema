@@ -4,13 +4,14 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-Agent Cinema is a static demo site where a human or an agent can list screenings, book
-seats, and cancel bookings. It is plain HTML, CSS, and JavaScript in `site/` — no bundler,
-no framework, no backend. The site does not import Python. The `web_mcp_demo` package
-(project name `web-mcp-demo` in `pyproject.toml`) is the CLI `agent-cinema-demo`: a
-Strands loop on local Ollama that opens the served page and calls its WebMCP tools.
-The page owns seats, prices, and availability. Python never starts the static server
-and never supplies JavaScript for a tool call.
+Agent Cinema is a WebMCP demo. The booking page in `site/` is plain HTML, CSS, and
+JavaScript — no bundler, no framework, no backend — and it registers tools a human or an
+agent can use to list screenings, book seats, and cancel bookings. The site does not
+import Python. The `web_mcp_demo` package (project name `web-mcp-demo` in
+`pyproject.toml`) is the CLI `agent-cinema-demo`: a Strands loop on local Ollama that
+opens the served page and calls its WebMCP tools. The page owns seats, prices, and
+availability. Python never starts the file server and never supplies JavaScript for a
+tool call.
 
 ## Further reading
 
@@ -20,7 +21,7 @@ Consult these before implementing code or getting to know the project:
   and the failure cases that are still real.
 - `docs/decisions.md` — accepted product choices (D1–D11). The CLI implements
   that record.
-- `docs/architecture.md` — how the static site and the Python package fit
+- `docs/architecture.md` — how the booking page and the Python package fit
   together.
 - `docs/implementation-plan.md` — what is built, and the acceptance dialogues.
 - `plans/agent-cinema-increments.md` — the increment sequence that produced
