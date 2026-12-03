@@ -7,6 +7,7 @@ JavaScript (no backend, no build step).
 
 Films: **Alien**, **The Matrix**, **Lord of the Rings: The Fellowship of the Ring**.
 The Matrix and Lord of the Rings also screen in **IMAX** and **Dolby Cinema** (premium pricing).
+Prices are shown in GBP.
 
 ## Run it
 
@@ -70,9 +71,18 @@ site/
 ## Python project
 
 The repository also includes the `web_mcp_demo` Python package with Strands Agents, Ollama
-and Playwright dependencies:
+and Playwright dependencies, useful for driving the page from an agent:
 
 ```bash
 uv sync
-uv run web-mcp-demo
+uv run web-mcp-demo   # prints a placeholder greeting; the demo itself is static
 ```
+
+## Contributing
+
+See `AGENTS.md` for the code layout, conventions, and the four places to update when adding
+an agent tool. There is no build step or test suite; changes are verified by loading the page.
+
+## License
+
+MIT © Gareth Owen. See [LICENSE](LICENSE).
