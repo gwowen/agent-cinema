@@ -25,7 +25,7 @@ Any static file server works. A secure context (localhost or HTTPS) is required 
 | --- | --- | --- |
 | `list_screenings` | `film?` (title/alias), `date?` (`YYYY-MM-DD`) | Screenings with id, film, date, time, screen, format, premium flag, price, seats left |
 | `list_bookings` | none | Current bookings with reference, screening, seats, customer, and total |
-| `book_ticket` | `screening_id`, `quantity?` (1–10), `customer_name?` | Booking reference, assigned seats, total, confirmation status |
+| `book_ticket` | `screening_id`, `quantity?` (1–10), `customer_name?`, `email?` (trimmed to 120 characters) | Booking reference, assigned seats, total, confirmation status |
 | `cancel_booking` | `reference` (for example `AC-K7M2PQ`) | The cancelled booking, freed seats, and `status: "cancelled"` |
 
 Each tool returns an MCP-style result (`content`, `structuredContent`, `isError`) and updates the page
@@ -68,20 +68,41 @@ site/
   app.js       rendering, booking dialog, WebMCP registration
 ```
 
-## Python project
+## Python agent
 
-The repository also includes the `web_mcp_demo` Python package with Strands Agents, Ollama
-and Playwright dependencies, useful for driving the page from an agent:
+`agent-cinema-demo` is a terminal conversation. A person serves the site first. The CLI
+does not start that server. It opens a headed browser on `http://localhost:8000/`, where
+the page registers its WebMCP tools, and the Strands agent on local Ollama calls those
+tools to list films and book.
+
+Booked means `book_ticket` succeeded. The result is a demo record in
+`localStorage` (`agent-cinema.bookings.v1`): a reference, assigned seats, and a GBP
+total. There is no payment and no delivered ticket. The agent states the film, date,
+time, format, price, quantity, and name, and waits for an explicit yes before booking.
+Cancelling also waits for an explicit yes. The model is Ollama `lfm3:latest` at
+`http://localhost:11434` with a 16k context window, unless `--model` or
+`AGENT_CINEMA_MODEL` selects another Ollama model. Each run prints a new session id.
+`--session <id>` resumes it.
+
+The browser needs WebMCP on localhost. Current Chrome exposes it as
+`document.modelContext` when started with `--enable-blink-features=WebMCP`.
+The page also registers on `navigator.modelContext` when that older name is
+present. `file://` shows the UI and does not register the tools. The CLI
+turns the blink feature on when it launches the browser.
 
 ```bash
 uv sync
-uv run web-mcp-demo   # prints a placeholder greeting; the demo itself is static
+python3 -m http.server 8000 --directory site
+uv run agent-cinema-demo
+uv run agent-cinema-demo --self-check
+uv run agent-cinema-demo --session <id>
 ```
 
 ## Contributing
 
 See `AGENTS.md` for the code layout, conventions, and the four places to update when adding
-an agent tool. There is no build step or test suite; changes are verified by loading the page.
+an agent tool. The site has no build step. Python checks are `uv run pytest tests/ -q`.
+The page is still checked by loading it.
 
 ## License
 

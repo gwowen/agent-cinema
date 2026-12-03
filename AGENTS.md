@@ -30,7 +30,7 @@ python3 -m http.server 8000 --directory site
 
 # Python package (Strands Agents, Ollama, Playwright)
 uv sync
-uv run web-mcp-demo
+uv run agent-cinema-demo
 
 # Cheap syntax check after editing JS
 node --check site/cinema.js && node --check site/app.js

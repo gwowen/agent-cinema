@@ -1,7 +1,7 @@
 [project]
 name = "web-mcp-demo"
 version = "0.1.0"
-description = "Add your description here"
+description = "CLI agent that books Agent Cinema tickets through the site's WebMCP tools."
 readme = "README.md"
 authors = [
     { name = "Gareth", email = "gareth.w.owen@gmail.com" }
@@ -14,7 +14,13 @@ dependencies = [
 ]
 
 [project.scripts]
-web-mcp-demo = "web_mcp_demo:main"
+agent-cinema-demo = "web_mcp_demo:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]

@@ -1,9 +1,16 @@
 # Implementation plan
 
-Do not start this plan while any row in [decisions.md](decisions.md) is blank.
+Decisions D1–D11 are accepted. The sequenced build is
+[../plans/agent-cinema-increments.md](../plans/agent-cinema-increments.md).
+Follow that file. The steps below are the earlier outline; where they
+disagree with the increments (WebMCP rather than `runTool`, no Python
+booking cap, confirm before cancel, ask which time, ask for a filterable
+day, new session id plus `--session`), the increments win.
+
 The brief, the gaps, and the failure cases are in
 [requirements.md](requirements.md). The attach point is in
-[architecture.md](architecture.md).
+[architecture.md](architecture.md). Decisions are in
+[decisions.md](decisions.md).
 
 No automated test suite exists. Verification is manual: serve the site, run
 the agent, and check the page, the activity log, and `localStorage`.
@@ -88,8 +95,8 @@ the allowlist, or D5.
 
 ## 5. Docs and checks
 
-- Update `README.md` so `uv run web-mcp-demo` describes the agent. It currently
-  says the command prints a placeholder greeting.
+- `README.md` describes `uv run agent-cinema-demo`, the WebMCP browser, the
+  Ollama model, and the demo meaning of booked.
 - If a tool's public contract changes, update the four places listed in
   `AGENTS.md` (handler, `window.AgentCinema`, `TOOL_DEFS`, README). This plan
   does not require a new cinema tool.
@@ -117,3 +124,36 @@ confirm the agent lists screenings again.
 
 Headed and headless both matter when D8 allows either. One viewport check is
 enough for the cinema page itself unless the dialogue UI on the page changed.
+
+## Acceptance dialogues
+
+These are the checks for the policy in `src/web_mcp_demo/dialogue.py`. User
+lines are the input. The agent must meet the obligation, not a fixed sentence.
+Automated coverage is `tests/test_dialogue.py`. A headed manual pass still
+needs the site on `http://localhost:8000/` and `uv run agent-cinema-demo`.
+
+1. **Unique show.** User names one bookable film and a filterable day. Agent
+   calls `list_screenings`, asks defaults or name and email, states film,
+   date, time, format, price, quantity, and name, and calls `book_ticket`
+   only after yes. Reply includes reference, seats, GBP total, and that it
+   is a demo record.
+2. **Several times.** User names a film that has more than one time on that
+   day. Agent lists time, format, price, and seats, and does not call
+   `book_ticket` until the user picks a time and then says yes.
+3. **Several formats.** If one chosen time has more than one format, agent
+   lists format and price and waits for a pick, then for the yes.
+4. **Unknown title.** User names a film that is not on the site. Agent says
+   so, names the films returned by `list_screenings`, and does not book
+   until the user picks one of those.
+5. **Vague day.** User says "tonight" or "this weekend" without a calendar
+   day. Agent asks for a day it can filter and does not call `book_ticket`.
+6. **Sold out.** The chosen screening has fewer seats than the quantity.
+   Agent reports the tool error and does not invent another screening id.
+7. **Mind changed before yes.** User replies with anything other than an
+   explicit yes. `book_ticket` is not called.
+8. **Second booking.** After one success, the user names another film.
+   Agent runs the same confirm path again. Both references exist.
+9. **Cancel.** User asks to cancel a reference. Agent states reference,
+   film, and seats, and calls `cancel_booking` only after yes. A later
+   `list_bookings` does not show that booking as active. There is no
+   uncancel.
